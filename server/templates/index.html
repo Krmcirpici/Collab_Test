@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ESP32-CAM Tracker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #111; color: #eee; }
+    header { padding: 12px 20px; background: #1b1b1b; border-bottom: 1px solid #333; }
+    h1 { font-size: 18px; margin: 0; }
+    main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; padding: 16px; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    section { background: #1b1b1b; border: 1px solid #333; border-radius: 8px; padding: 12px; }
+    h2 { font-size: 14px; margin: 0 0 8px; color: #aaa; text-transform: uppercase; letter-spacing: 0.05em; }
+    img.live { width: 100%; height: auto; display: block; border-radius: 4px; background: #000; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; margin-right: 6px; }
+    .pill.person { background: #1f6f3a; }
+    .pill.car { background: #a55a17; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #2a2a2a; }
+    th { color: #888; font-weight: normal; }
+    a { color: #6cb6ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .empty { color: #666; padding: 12px 4px; }
+  </style>
+</head>
+<body>
+  <header><h1>ESP32-CAM Person &amp; Car Tracker</h1></header>
+  <main>
+    <section>
+      <h2>Live</h2>
+      <img class="live" src="/video" alt="Live stream">
+      <div id="active" style="margin-top: 10px;"></div>
+    </section>
+    <section>
+      <h2>Recent events</h2>
+      <table>
+        <thead>
+          <tr><th>Class</th><th>Start</th><th>Duration</th><th>Snapshot</th></tr>
+        </thead>
+        <tbody id="events"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+<script>
+async function refresh() {
+  try {
+    const [stateR, eventsR] = await Promise.all([
+      fetch('/state.json'),
+      fetch('/events.json'),
+    ]);
+    const state = await stateR.json();
+    const events = await eventsR.json();
+    renderActive(state.active_tracks || []);
+    renderEvents(events.events || []);
+  } catch (e) {
+    // network blip; try again next tick
+  }
+}
+
+function renderActive(tracks) {
+  const el = document.getElementById('active');
+  if (!tracks.length) { el.innerHTML = '<span style="color:#666">No active tracks.</span>'; return; }
+  el.innerHTML = tracks.map(t =>
+    `<span class="pill ${t.cls}">${t.cls} #${t.id} &middot; ${t.elapsed_s.toFixed(1)}s</span>`
+  ).join('');
+}
+
+function renderEvents(rows) {
+  const tb = document.getElementById('events');
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="4" class="empty">No events yet.</td></tr>'; return; }
+  tb.innerHTML = rows.map(r => {
+    const dur = parseFloat(r.duration_seconds).toFixed(2);
+    const start = (r.start_iso || '').replace('T', ' ').replace(/\..*/, '');
+    return `<tr>
+      <td><span class="pill ${r.class}">${r.class}</span></td>
+      <td>${start}</td>
+      <td>${dur}s</td>
+      <td><a target="_blank" href="/snapshots/${r.snapshot_path}">view</a></td>
+    </tr>`;
+  }).join('');
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

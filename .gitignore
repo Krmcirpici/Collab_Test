@@ -12,3 +12,16 @@ Saved
 *.suo
 *.xcodeproj
 *.xcworkspace
+
+# ESP32-CAM tracker (server/)
+server/snapshots/
+server/events.csv
+server/config.yaml
+server/.venv/
+*.pt
+__pycache__/
+*.pyc
+
+# Arduino/PlatformIO build artifacts
+firmware/**/build/
+firmware/**/.pio/
